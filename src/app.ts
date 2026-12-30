@@ -1,3 +1,4 @@
+import cookieParser from "cookie-parser";
 import express, { Router } from "express";
 import helmet from "helmet";
 import { config } from "./config";
@@ -5,18 +6,20 @@ import { run } from "./db";
 import { errorHandler, notFound } from "./middleware/errors";
 import { originCheck } from "./middleware/origin";
 import { requestId } from "./middleware/request-id";
+import { authRouter } from "./routes/auth";
 
 export const createApp = () => {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
-  app.use(requestId, helmet(), originCheck, express.json({ limit: "100kb" }));
+  app.use(requestId, helmet(), originCheck, express.json({ limit: "100kb" }), cookieParser());
 
   const api = Router();
   api.get("/health", async (_req, res) => {
     await run("SELECT 1");
     res.json({ ok: true });
   });
+  api.use("/auth", authRouter());
   app.use("/api/v1", api);
 
   app.use(notFound, errorHandler);
