@@ -7,4 +7,8 @@ import { ensureAdmin } from "./db/seed";
 await openDb();
 await ensureAdmin();
 
-createApp().listen(config.port, () => console.info(`Skillmetry API listening on http://localhost:${config.port}`));
+// Express passes listen errors, such as a taken port, to this callback.
+createApp().listen(config.port, config.host, (error) => {
+  if (error) throw error;
+  console.info(`Skillmetry API listening on http://${config.host}:${config.port}`);
+});

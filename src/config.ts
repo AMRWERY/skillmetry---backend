@@ -5,6 +5,7 @@ const env = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4000),
+    HOST: z.string().optional(),
     DB_URL: z.string().optional(),
     DB_AUTH_TOKEN: z.string().optional(),
     DB_PATH: z.string().default("./data/skillmetry.db"),
@@ -17,6 +18,8 @@ const env = z
 export const config = {
   production: env.NODE_ENV === "production",
   port: env.PORT,
+  // The proxy header is trusted, so only the Nuxt server on this machine should reach the API.
+  host: env.HOST || "127.0.0.1",
   dbUrl: env.DB_URL || `file:${env.DB_PATH.replaceAll("\\", "/")}`,
   dbAuthToken: env.DB_AUTH_TOKEN || undefined,
   trustProxy: env.TRUST_PROXY,

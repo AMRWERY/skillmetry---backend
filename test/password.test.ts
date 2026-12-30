@@ -108,6 +108,7 @@ test("a temporary password only allows changing it", async () => {
   const same = await call("POST", "/auth/password", { body: { password: temporary } });
   assert.equal(same.status, 400);
   assert.ok(same.body.fieldErrors.password);
+  assert.equal(same.body.code, "PASSWORD_UNCHANGED");
 
   const changed = await call("POST", "/auth/password", { body: { password: "Brand#New-123" } });
   assert.equal(changed.status, 200);

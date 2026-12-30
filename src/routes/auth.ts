@@ -16,7 +16,7 @@ const emailTaken = () => new HttpError(409, "EMAIL_TAKEN", "An account with this
 export const authRouter = () => {
   const router = Router();
 
-  router.post("/register", hourlyLimit(10), async (req, res) => {
+  router.post("/register", hourlyLimit(100), async (req, res) => {
     const body = parse(registerBody, req.body);
     if (body.email === config.adminEmail || (await findByEmail(body.email))) throw emailTaken();
     const id = randomUUID();
@@ -34,7 +34,7 @@ export const authRouter = () => {
     res.status(201).json({ user: toUser((await findById(id))!) });
   });
 
-  router.post("/login", loginLimit(), async (req, res) => {
+  router.post("/login", ...loginLimit(), async (req, res) => {
     const body = parse(loginBody, req.body);
     const user = await findByEmail(body.email);
     const ok = await verifyPassword(body.password, user?.password_hash);
@@ -67,7 +67,7 @@ export const authRouter = () => {
     const body = parse(z.object({ password }), req.body);
     if (await verifyPassword(body.password, user.password_hash)) {
       const message = "Choose a password different from the temporary one.";
-      throw new HttpError(400, "VALIDATION", message, { password: message });
+      throw new HttpError(400, "PASSWORD_UNCHANGED", message, { password: message });
     }
     await run("UPDATE users SET password_hash = ?, must_change_password = 0 WHERE id = ?", [
       await hashPassword(body.password),
@@ -79,7 +79,7 @@ export const authRouter = () => {
   });
 
   /** Always answers the same, so it cannot be used to find out which emails are registered. */
-  router.post("/password-requests", hourlyLimit(5), async (req, res) => {
+  router.post("/password-requests", hourlyLimit(30), async (req, res) => {
     const body = parse(z.object({ email }), req.body);
     await run(
       `INSERT OR IGNORE INTO password_requests (id, user_id, created_at)

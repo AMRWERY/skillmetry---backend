@@ -10,7 +10,7 @@ import { loginBody } from "../schemas";
 export const adminAuthRouter = () => {
   const router = Router();
 
-  router.post("/login", loginLimit(), async (req, res) => {
+  router.post("/login", ...loginLimit(), async (req, res) => {
     const body = parse(loginBody, req.body);
     const user = await findByEmail(body.email);
     const ok = await verifyPassword(body.password, user?.password_hash);
