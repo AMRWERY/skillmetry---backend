@@ -101,3 +101,18 @@ test("repeated failures are limited per email and IP", async () => {
   assert.equal(blocked.body.code, "RATE_LIMITED");
   assert.equal((await attempt("10.9.9.10")).status, 401);
 });
+
+test("failures are limited per email even when the address keeps changing", async () => {
+  const attempt = () => api.call("POST", "/auth/login", { body: { email: "seven@example.com", password: "nope-nope" } });
+  for (let i = 0; i < 50; i++) assert.equal((await attempt()).status, 401);
+  assert.equal((await attempt()).status, 429);
+});
+
+test("a whole class can register from one office, and rejected forms do not count", async () => {
+  const ip = "10.20.20.20";
+  const send = (body: unknown) => api.call("POST", "/auth/register", { ip, body });
+  for (let i = 0; i < 100; i++) assert.equal((await send({})).status, 400);
+  for (let i = 0; i < 12; i++) {
+    assert.equal((await send({ name: "Class", email: `class${i}@example.com`, password })).status, 201);
+  }
+});

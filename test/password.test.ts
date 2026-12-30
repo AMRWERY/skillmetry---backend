@@ -138,3 +138,14 @@ test("name change", async () => {
   assert.equal(res.body.user.name, "Sara M");
   assert.equal((await call("PATCH", "/auth/me", { body: { name: "S" } })).status, 400);
 });
+
+test("keeping the temporary password has its own code", async () => {
+  await resetCandidate("samecode@example.com");
+  const call = api.client();
+  await login("samecode@example.com", temporary, call);
+  const same = await call("POST", "/auth/password", { body: { password: temporary } });
+  assert.equal(same.body.code, "PASSWORD_UNCHANGED");
+  const long = await call("POST", "/auth/password", { body: { password: "م".repeat(40) } });
+  assert.equal(long.body.code, "VALIDATION");
+  assert.ok(long.body.fieldErrors.password);
+});
