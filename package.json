@@ -1,0 +1,12 @@
+{
+  "name": "skillmetry-backend",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "echo \"backend not implemented yet\"",
+    "build": "echo \"backend not implemented yet\"",
+    "typecheck": "echo \"backend not implemented yet\"",
+    "test": "echo \"backend not implemented yet\""
+  }
+}
