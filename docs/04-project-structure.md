@@ -1,6 +1,8 @@
 # 04 — Backend Project Structure
 
-The backend is a standalone Express 5 + TypeScript project (npm), a modular monolith over PostgreSQL. The frontend is a separate project that consumes `/api/v1`.
+> **Decided 2026-12-30** ([design](superpowers/specs/2026-12-30-backend-auth-design.md)): the database is libSQL (a local file, Turso when hosted); there is one staff account, `admin@code95.com`, and no evaluator accounts, so read "evaluator" below as the admin; candidates (the `trainee` role) register themselves; the admin handles password resets.
+
+The backend is a standalone Express 5 + TypeScript project (npm), a modular monolith over libSQL. The frontend is a separate project that consumes `/api/v1`.
 
 ## 1. Layout
 
@@ -74,9 +76,8 @@ For complex modules, split by use case (e.g. `attempts/`, `authoring/`) rather t
 NODE_ENV=development
 WEB_ORIGIN=http://localhost:3000
 API_PORT=4000
-DATABASE_URL=postgresql://...
+DB_PATH=./data/skillmetry.db
 SESSION_SECRET=
-INVITATION_TOKEN_SECRET=
 STORAGE_ENDPOINT=
 STORAGE_BUCKET=
 STORAGE_ACCESS_KEY_ID=

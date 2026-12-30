@@ -1,5 +1,7 @@
 # 01 — Product Requirements Document (PRD)
 
+> **Decided 2026-12-30** ([design](superpowers/specs/2026-12-30-backend-auth-design.md)): the database is libSQL (a local file, Turso when hosted); there is one staff account, `admin@code95.com`, and no evaluator accounts, so read "evaluator" below as the admin; candidates (the `trainee` role) register themselves; the admin handles password resets.
+
 ## 1. Product summary
 
 **Product:** Skillmetry  
@@ -35,7 +37,7 @@ Skillmetry addresses this by:
 
 ### Non-goals for MVP
 
-- Public learner registration or paid subscriptions.
+- Paid subscriptions.
 - React, Angular, backend, mobile, or other non-Vue tracks.
 - Live collaborative coding editor.
 - Automatic execution of arbitrary trainee code.
@@ -47,11 +49,7 @@ Skillmetry addresses this by:
 
 ### Admin
 
-Owns platform setup and access. Can invite/deactivate users, manage roles, cohorts, skills, question bank, assessment templates, tracks, roadmap content, and global reports. Can view audit history.
-
-### Evaluator
-
-Creates/assigns assessments if granted permission, reviews practical submissions, scores rubric criteria, writes feedback, approves/overrides recommendations, assigns or adjusts roadmaps, and tracks assigned trainees. Evaluators should only see trainees assigned to them or their cohort unless explicitly granted broader access.
+Owns platform setup and access. The only staff account. Manages cohorts, skills, question bank, assessment templates, tracks, roadmap content, and global reports. Can view audit history.
 
 ### Trainee
 
@@ -61,9 +59,8 @@ Can view their profile, assigned assessment, assessment instructions, own answer
 
 - Deny by default; enforce authorization in the API, not only in the UI.
 - Admin permissions are explicit and auditable.
-- Evaluator access is cohort/assignment scoped.
 - Trainee access is self-only.
-- Internal user creation is invitation/provisioning only; no public sign-up endpoint.
+- Candidates register themselves; no route creates a second admin.
 
 ## 5. Core user journeys
 
@@ -103,8 +100,8 @@ Priority: **P0** = MVP blocker, **P1** = important next, **P2** = later.
 
 | ID | Requirement | Priority | Acceptance criteria |
 |---|---|---:|---|
-| FR-001 | Internal authentication | P0 | Invited users can sign in; disabled users cannot; no public registration exists. |
-| FR-002 | Role-based access control | P0 | Admin, evaluator, and trainee permissions are enforced server-side. |
+| FR-001 | Internal authentication | P0 | Candidates register and sign in; the one admin signs in; the admin resets candidate passwords. |
+| FR-002 | Role-based access control | P0 | Admin and trainee permissions are enforced server-side. |
 | FR-003 | Trainee directory | P0 | Authorized staff can create, search, filter, view, edit, and deactivate trainee profiles. |
 | FR-004 | Cohort management | P1 | Admin can create cohorts and assign evaluators/trainees. |
 | FR-005 | Skill taxonomy | P0 | Admin can manage categories, skills, descriptions, and required/optional status. |

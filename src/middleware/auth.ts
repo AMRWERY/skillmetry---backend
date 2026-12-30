@@ -15,3 +15,7 @@ export const requireUser =
     req.user = await readSession(req, kind);
     next(req.user ? undefined : new HttpError(401, "UNAUTHENTICATED", "Sign in required."));
   };
+
+/** Holds back a candidate on a temporary password. Use after requireUser("candidate"). */
+export const requireSettled: RequestHandler = (req, _res, next) =>
+  next(req.user?.must_change_password ? new HttpError(403, "PASSWORD_CHANGE_REQUIRED", "Choose a new password first.") : undefined);

@@ -1,5 +1,7 @@
 # 05 — Module Breakdown
 
+> **Decided 2026-12-30** ([design](superpowers/specs/2026-12-30-backend-auth-design.md)): the database is libSQL (a local file, Turso when hosted); there is one staff account, `admin@code95.com`, and no evaluator accounts, so read "evaluator" below as the admin; candidates (the `trainee` role) register themselves; the admin handles password resets.
+
 ## 1. Module ownership matrix
 
 | Module | Owns | Main users | MVP |
@@ -25,8 +27,8 @@
 
 ### Identity & Access
 
-- Invitation-only account lifecycle.
-- Roles: `admin`, `evaluator`, `trainee`.
+- Self-registration for candidates; admin-handled password reset.
+- Roles: `admin` (one account), `trainee`.
 - Session creation, refresh/rotation, logout, revoke all sessions.
 - Resource policies: global admin, assigned evaluator, self-only trainee.
 - Audit invitation, role changes, deactivation, and account recovery.

@@ -1,5 +1,7 @@
 # 06 — Implementation Roadmap
 
+> **Decided 2026-12-30** ([design](superpowers/specs/2026-12-30-backend-auth-design.md)): the database is libSQL (a local file, Turso when hosted); there is one staff account, `admin@code95.com`, and no evaluator accounts, so read "evaluator" below as the admin; candidates (the `trainee` role) register themselves; the admin handles password resets.
+
 The plan is organized into deliverable phases rather than calendar promises. Estimate each phase after the team's capacity, existing infrastructure, and review process are known.
 
 ## Phase 0 — Product and assessment calibration
@@ -21,11 +23,11 @@ The plan is organized into deliverable phases rather than calendar promises. Est
 - Two npm projects (frontend/backend), linting, formatting, strict TypeScript, CI checks.
 - Nuxt shell, staff/trainee layouts, theme and localization foundations.
 - Express app, centralized errors/logging, health endpoint.
-- PostgreSQL migrations, seed framework, repository pattern.
-- Authentication, invitation flow, roles, route policies, audit events.
+- libSQL migrations, seed framework, repository pattern.
+- Authentication, registration, roles, route policies, audit events.
 
 **Exit criteria**
-- Admin can invite an evaluator and trainee.
+- A candidate can register; the admin can reset their password.
 - Users can sign in/out and disabled users are rejected.
 - API authorization tests cover admin/evaluator/trainee/self-only access.
 

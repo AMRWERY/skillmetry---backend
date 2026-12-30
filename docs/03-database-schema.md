@@ -1,8 +1,10 @@
 # 03 — Database Schema & Data Model
 
+> **Decided 2026-12-30** ([design](superpowers/specs/2026-12-30-backend-auth-design.md)): the database is libSQL (a local file, Turso when hosted); there is one staff account, `admin@code95.com`, and no evaluator accounts, so read "evaluator" below as the admin; candidates (the `trainee` role) register themselves; the admin handles password resets.
+
 ## 1. Design principles
 
-- PostgreSQL is the system of record.
+- libSQL is the system of record. Column types below are conceptual; SQLite stores UUIDs, timestamps and JSON as text.
 - Use UUID primary keys and UTC timestamps.
 - Published assessment, rubric, track-rule, and roadmap versions are immutable.
 - Store historical results and recommendation decisions; do not overwrite them when content changes.

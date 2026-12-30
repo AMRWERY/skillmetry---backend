@@ -8,6 +8,7 @@ import { originCheck } from "./middleware/origin";
 import { requestId } from "./middleware/request-id";
 import { adminAuthRouter } from "./routes/admin-auth";
 import { authRouter } from "./routes/auth";
+import { passwordRequestsRouter } from "./routes/password-requests";
 
 export const createApp = () => {
   const app = express();
@@ -22,6 +23,7 @@ export const createApp = () => {
   });
   api.use("/auth", authRouter());
   api.use("/admin/auth", adminAuthRouter());
+  api.use("/admin/password-requests", passwordRequestsRouter());
   app.use("/api/v1", api);
 
   app.use(notFound, errorHandler);

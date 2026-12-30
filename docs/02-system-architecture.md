@@ -1,5 +1,7 @@
 # 02 — System Architecture
 
+> **Decided 2026-12-30** ([design](superpowers/specs/2026-12-30-backend-auth-design.md)): the database is libSQL (a local file, Turso when hosted); there is one staff account, `admin@code95.com`, and no evaluator accounts, so read "evaluator" below as the admin; candidates (the `trainee` role) register themselves; the admin handles password resets.
+
 ## 1. Architecture decision
 
 Use a **Modular Monolith** with two independently deployable applications, kept as two separate projects (`frontend/` and `backend/`, each with its own npm package):
@@ -17,14 +19,14 @@ flowchart LR
   E[Evaluator] --> WEB
   T[Trainee] --> WEB
   WEB --> API[Express API]
-  API --> DB[(PostgreSQL)]
+  API --> DB[(libSQL)]
   API --> FILES[(Private Object Storage)]
   API --> MAIL[Company Email Provider]
   API --> SCORE[Shared Scoring Engine]
   API --> LOG[Audit Log]
 ```
 
-The API is the only application allowed to read/write the production database. The browser never connects directly to PostgreSQL or object-storage credentials.
+The API is the only application allowed to read/write the production database. The browser never connects directly to the database or object-storage credentials.
 
 ## 3. Technology baseline
 
@@ -35,9 +37,9 @@ The API is the only application allowed to read/write the production database. T
 | Styling | Tailwind CSS 4.3 | Design tokens are CSS variables; keep components semantic. |
 | State | Pinia | UI/session state only; server data remains API-managed. |
 | API | Node.js 26 Active LTS + Express 5.3 | Verify host/runtime support before deployment. |
-| Database | PostgreSQL 19 preferred; PostgreSQL 18.7 fallback | PostgreSQL 19 is the current major line; use 18.7 if the chosen managed host/extensions are not ready for 19. Keep migrations portable where practical. |
+| Database | libSQL | A local SQLite file in development; Turso when hosted. |
 | Validation | Zod (shared contracts) | Validate at API boundary and form boundary. |
-| Query layer | node-postgres (`pg`) + repositories | Explicit SQL and migrations; avoid hidden ORM magic in scoring/report logic. |
+| Query layer | `@libsql/client` | Explicit SQL and migrations; no ORM. |
 | Tests | Vitest + Supertest + Playwright | Unit, API integration, and end-to-end coverage. |
 | Files | Private S3-compatible object storage | Uploads only; never store arbitrary executable content for execution. |
 | Package manager | npm (one lockfile per project) | `frontend/` and `backend/` are independent projects. |
@@ -63,7 +65,7 @@ Versions are a baseline snapshot, not a forever pin. Before implementation, veri
 - Repositories own SQL queries.
 - Writes audit events for sensitive operations.
 
-### PostgreSQL
+### libSQL
 
 - Source of truth for user, assessment, answer, score, recommendation, roadmap, and audit data.
 - Use transactions for final submissions and review completion.
@@ -92,7 +94,7 @@ flowchart TB
   ROAD[Roadmaps & Progress]
   REPORT[Reporting]
   AUDIT[Audit & Notifications]
-  DB[(PostgreSQL)]
+  DB[(libSQL)]
   HTTP --> AUTH
   HTTP --> PEOPLE
   HTTP --> TAX
@@ -186,8 +188,8 @@ Do not convert a missing score to zero. Do not return a confident level if evide
 
 Recommended internal-user flow:
 
-- Admin creates/invites user; the invited user sets a password through a short-lived, single-use invitation token.
-- Hash passwords using Argon2id with deployment-appropriate parameters.
+- Candidates register themselves; the admin account is seeded from `ADMIN_PASSWORD`.
+- Hash passwords with bcrypt.
 - Prefer a same-site, `HttpOnly`, `Secure` session cookie with refresh rotation; do not store long-lived access tokens in `localStorage`.
 - If cookie authentication is used, implement CSRF protections appropriate to the deployment and configure strict CORS/origin checks.
 - Use short access-token/session lifetimes and rotate/revoke refresh sessions.
@@ -203,7 +205,7 @@ MVP deployment:
 
 - `web`: Nuxt app on a Node-compatible platform.
 - `api`: Express service on a Node-compatible platform.
-- `postgres`: managed PostgreSQL with automated backups and point-in-time recovery if available.
+- `database`: Turso, with backups.
 - `object-storage`: private bucket for attachments.
 - `email`: company SMTP/provider for invitations and notifications.
 
