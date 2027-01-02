@@ -7,9 +7,11 @@ import { errorHandler, notFound } from "./middleware/errors";
 import { originCheck } from "./middleware/origin";
 import { requestId } from "./middleware/request-id";
 import { adminAuthRouter } from "./routes/admin-auth";
+import { assessmentsRouter } from "./routes/assessments";
 import { authRouter } from "./routes/auth";
 import { candidatesRouter } from "./routes/candidates";
 import { passwordRequestsRouter } from "./routes/password-requests";
+import { questionsRouter } from "./routes/questions";
 import { skillsRouter } from "./routes/skills";
 
 export const createApp = () => {
@@ -27,6 +29,8 @@ export const createApp = () => {
   api.use("/admin/auth", adminAuthRouter());
   api.use("/admin/password-requests", passwordRequestsRouter());
   api.use("/admin/candidates", candidatesRouter());
+  api.use("/admin/questions", questionsRouter());
+  api.use("/admin/assessments", assessmentsRouter());
   api.use("/admin/skills", skillsRouter());
   app.use("/api/v1", api);
 

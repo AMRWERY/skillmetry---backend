@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { config } from "../config";
 import { run } from "../db";
+import { assignDefault } from "../lib/assessments";
 import { HttpError, parse } from "../lib/http";
 import { hashPassword, verifyPassword } from "../lib/password";
 import { createSession, endAllSessions, endSession } from "../lib/session";
@@ -31,6 +32,7 @@ export const authRouter = () => {
       throw error;
     }
     await touch({ id, last_active_at: null });
+    await assignDefault(id);
     await createSession(res, id, "candidate");
     res.status(201).json({ user: toUser((await findById(id))!) });
   });
