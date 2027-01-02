@@ -13,5 +13,6 @@ Express 5 + TypeScript over libSQL. Nothing to install besides the npm packages.
 | Command | Does |
 |---|---|
 | `npm test` | API tests, each file on a throwaway database |
+| `npm run build` | Checks that the project compiles. There is no output folder: `npm start` runs the TypeScript directly |
 | `npm run typecheck` | TypeScript check |
 | `npm run admin:password` | Sets the admin's password from `ADMIN_PASSWORD` and signs the admin out |
