@@ -10,3 +10,10 @@ export const password = z
 export const registerBody = z.object({ name, email, password });
 /** Sign-in does not repeat the password rules: a wrong password is simply wrong. */
 export const loginBody = z.object({ email, password: z.string().min(1).max(200) });
+
+export const candidateBody = z
+  .object({
+    cohort: z.string().trim().max(40, "Use at most 40 characters.").optional(),
+    note: z.string().trim().max(2000, "Use at most 2000 characters.").optional(),
+  })
+  .refine((body) => body.cohort !== undefined || body.note !== undefined, "Nothing to change.");

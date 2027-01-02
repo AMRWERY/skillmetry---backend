@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { HttpError } from "../lib/http";
 import { readSession, type SessionKind } from "../lib/session";
-import type { UserRow } from "../lib/users";
+import { touch, type UserRow } from "../lib/users";
 
 declare module "express-serve-static-core" {
   interface Request {
@@ -13,6 +13,7 @@ export const requireUser =
   (kind: SessionKind): RequestHandler =>
   async (req, _res, next) => {
     req.user = await readSession(req, kind);
+    if (req.user) await touch(req.user);
     next(req.user ? undefined : new HttpError(401, "UNAUTHENTICATED", "Sign in required."));
   };
 

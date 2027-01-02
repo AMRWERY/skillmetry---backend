@@ -6,7 +6,7 @@ import { run } from "../db";
 import { HttpError, parse } from "../lib/http";
 import { hashPassword, verifyPassword } from "../lib/password";
 import { createSession, endAllSessions, endSession } from "../lib/session";
-import { findByEmail, findById, toUser } from "../lib/users";
+import { findByEmail, findById, toUser, touch } from "../lib/users";
 import { requireSettled, requireUser } from "../middleware/auth";
 import { hourlyLimit, loginLimit } from "../middleware/limit";
 import { email, loginBody, name, password, registerBody } from "../schemas";
@@ -30,6 +30,7 @@ export const authRouter = () => {
       if (String(error).includes("UNIQUE")) throw emailTaken();
       throw error;
     }
+    await touch({ id, last_active_at: null });
     await createSession(res, id, "candidate");
     res.status(201).json({ user: toUser((await findById(id))!) });
   });
@@ -52,6 +53,12 @@ export const authRouter = () => {
   router.post("/logout", async (req, res) => {
     await endSession(req, res, "candidate");
     res.status(204).end();
+  });
+
+  router.get("/profile", requireUser("candidate"), requireSettled, (req, res) => {
+    const { cohort, created_at } = req.user!;
+    // Never the admin's note: this answer goes to the candidate.
+    res.json({ profile: { cohort, startedOn: created_at.slice(0, 10) } });
   });
 
   router.patch("/me", requireUser("candidate"), requireSettled, async (req, res) => {
