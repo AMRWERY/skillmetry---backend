@@ -9,6 +9,7 @@ import { requestId } from "./middleware/request-id";
 import { adminAuthRouter } from "./routes/admin-auth";
 import { authRouter } from "./routes/auth";
 import { passwordRequestsRouter } from "./routes/password-requests";
+import { skillsRouter } from "./routes/skills";
 
 export const createApp = () => {
   const app = express();
@@ -24,6 +25,7 @@ export const createApp = () => {
   api.use("/auth", authRouter());
   api.use("/admin/auth", adminAuthRouter());
   api.use("/admin/password-requests", passwordRequestsRouter());
+  api.use("/admin/skills", skillsRouter());
   app.use("/api/v1", api);
 
   app.use(notFound, errorHandler);
