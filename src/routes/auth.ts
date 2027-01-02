@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { z } from "zod";
 import { config } from "../config";
-import { run } from "../db";
-import { assignDefault } from "../lib/assessments";
+import { openDb, run } from "../db";
+import { defaultAssignment } from "../lib/assessments";
 import { HttpError, parse } from "../lib/http";
 import { hashPassword, verifyPassword } from "../lib/password";
 import { createSession, endAllSessions, endSession } from "../lib/session";
@@ -22,17 +22,19 @@ export const authRouter = () => {
     if (body.email === config.adminEmail || (await findByEmail(body.email))) throw emailTaken();
     const id = randomUUID();
     try {
-      await run(
-        "INSERT INTO users (id, name, email, password_hash, role, created_at) VALUES (?, ?, ?, ?, 'trainee', ?)",
-        [id, body.name, body.email, await hashPassword(body.password), new Date().toISOString()],
-      );
+      const now = new Date().toISOString();
+      const account = {
+        sql: `INSERT INTO users (id, name, email, password_hash, role, created_at, last_active_at)
+          VALUES (?, ?, ?, ?, 'trainee', ?, ?)`,
+        args: [id, body.name, body.email, await hashPassword(body.password), now, now],
+      };
+      // One batch, so a failure cannot leave an account without its first assessment.
+      await (await openDb()).batch([account, ...(await defaultAssignment(id))], "write");
     } catch (error) {
       // Two registrations for the same address at once.
       if (String(error).includes("UNIQUE")) throw emailTaken();
       throw error;
     }
-    await touch({ id, last_active_at: null });
-    await assignDefault(id);
     await createSession(res, id, "candidate");
     res.status(201).json({ user: toUser((await findById(id))!) });
   });

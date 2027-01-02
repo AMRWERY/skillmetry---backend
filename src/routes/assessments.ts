@@ -3,13 +3,19 @@ import { Router } from "express";
 import { z } from "zod";
 import { all, openDb, run } from "../db";
 import { assessmentIssues } from "../lib/assessment-rules";
-import { findAssessment, latestPublished, selectAssessments, toAssessment, type Version } from "../lib/assessments";
+import {
+  findAssessment,
+  latestPublished,
+  saveVersions,
+  selectAssessments,
+  toAssessment,
+  toResponse,
+} from "../lib/assessments";
 import { HttpError, parse } from "../lib/http";
 import { requireUser } from "../middleware/auth";
 import { assessmentContent } from "../schemas";
 
-const save = (id: string, versions: Version[]) =>
-  run("UPDATE assessments SET versions = ? WHERE id = ?", [JSON.stringify(versions), id]);
+const respond = async (id: string) => ({ assessment: toResponse(await findAssessment(id)) });
 
 const published = () => new HttpError(409, "LOCKED", "A published version cannot be changed. Start a new draft.");
 
@@ -19,7 +25,7 @@ export const assessmentsRouter = () => {
 
   router.get("/", async (_req, res) => {
     const rows = await all<Parameters<typeof toAssessment>[0]>(`${selectAssessments} ORDER BY created_at, rowid`);
-    res.json({ assessments: rows.map(toAssessment) });
+    res.json({ assessments: rows.map((row) => toResponse(toAssessment(row))) });
   });
 
   router.post("/", async (_req, res) => {
@@ -30,24 +36,24 @@ export const assessmentsRouter = () => {
       JSON.stringify(versions),
       new Date().toISOString(),
     ]);
-    res.status(201).json({ assessment: await findAssessment(id) });
+    res.status(201).json(await respond(id));
   });
 
   router.put("/:id", async (req, res) => {
     const id = String(req.params.id);
     const { content } = parse(z.object({ content: assessmentContent }), req.body);
-    const { versions } = await findAssessment(id);
-    const latest = versions.at(-1)!;
+    const read = await findAssessment(id);
+    const latest = read.versions.at(-1)!;
     if (latest.publishedOn) throw published();
     latest.content = content;
-    await save(id, versions);
-    res.json({ assessment: await findAssessment(id) });
+    await saveVersions(read, read.versions);
+    res.json(await respond(id));
   });
 
   router.post("/:id/publish", async (req, res) => {
     const id = String(req.params.id);
-    const { versions } = await findAssessment(id);
-    const latest = versions.at(-1)!;
+    const read = await findAssessment(id);
+    const latest = read.versions.at(-1)!;
     if (latest.publishedOn) throw published();
     const ready = await all<{ id: string }>("SELECT id FROM questions WHERE status = 'published'");
     const issues = assessmentIssues(latest.content, new Set(ready.map((question) => question.id)));
@@ -56,17 +62,19 @@ export const assessmentsRouter = () => {
       throw new HttpError(400, "VALIDATION", "This assessment is not ready.", fields);
     }
     latest.publishedOn = new Date().toISOString().slice(0, 10);
-    await save(id, versions);
-    res.json({ assessment: await findAssessment(id) });
+    await saveVersions(read, read.versions);
+    res.json(await respond(id));
   });
 
   router.post("/:id/drafts", async (req, res) => {
     const id = String(req.params.id);
-    const { versions } = await findAssessment(id);
-    const latest = versions.at(-1)!;
+    const read = await findAssessment(id);
+    const latest = read.versions.at(-1)!;
     // Already a draft: nothing to add.
-    if (latest.publishedOn) await save(id, [...versions, { number: latest.number + 1, content: latest.content }]);
-    res.json({ assessment: await findAssessment(id) });
+    if (latest.publishedOn) {
+      await saveVersions(read, [...read.versions, { number: latest.number + 1, content: latest.content }]);
+    }
+    res.json(await respond(id));
   });
 
   router.put("/:id/default", async (req, res) => {
@@ -81,7 +89,7 @@ export const assessmentsRouter = () => {
       ],
       "write",
     );
-    res.json({ assessment: await findAssessment(id) });
+    res.json(await respond(id));
   });
 
   return router;
